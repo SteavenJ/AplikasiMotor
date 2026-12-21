@@ -7,11 +7,12 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { MonthlyExpensePoint, MotoCareData } from '../types';
+import { FuelSummaryStats, MonthlyExpensePoint, MotoCareData } from '../types';
 import { formatIDR, formatNumber } from '../utils';
 
 interface StatsTabProps {
   data: MotoCareData;
+  fuelStats: FuelSummaryStats;
   monthlyExpenses: MonthlyExpensePoint[];
   onExportJSON: () => void;
   onImportJSON: (fileText: string) => void;
@@ -22,6 +23,7 @@ interface StatsTabProps {
 
 export function StatsTab({
   data,
+  fuelStats,
   monthlyExpenses,
   onExportJSON,
   onImportJSON,
@@ -109,7 +111,7 @@ export function StatsTab({
       </div>
 
       {/* Top Operational Summary */}
-      <div className="grid-3">
+      <div className="grid-4">
         <div className="card metric-card">
           <div className="metric-top">
             <span>Total Pengeluaran Tercatat</span>
@@ -117,6 +119,25 @@ export function StatsTab({
           <div className="metric-value tabular">{formatIDR(grandTotal)}</div>
           <div className="metric-note">
             Gabungan seluruh catatan BBM, servis, ban &amp; pajak
+          </div>
+        </div>
+
+        <div className="card metric-card">
+          <div className="metric-top">
+            <span>Rata-Rata Bensin / Bulan</span>
+          </div>
+          <div className="metric-value tabular" style={{ color: 'var(--accent-blue)' }}>
+            {fuelStats.avgMonthlyFuelCost !== null
+              ? formatIDR(fuelStats.avgMonthlyFuelCost)
+              : '-'}
+          </div>
+          <div className="metric-note tabular">
+            {fuelStats.activeFuelMonths > 0
+              ? `Dari ${fuelStats.activeFuelMonths} bulan isi (${formatNumber(
+                  fuelStats.avgMonthlyFuelLiters ?? 0,
+                  1
+                )} L/bln)`
+              : 'Belum ada catatan BBM'}
           </div>
         </div>
 
@@ -136,7 +157,7 @@ export function StatsTab({
 
         <div className="card metric-card">
           <div className="metric-top">
-            <span>Rata-Rata Bulanan ({monthlyExpenses.length} Bln)</span>
+            <span>Rata-Rata Total ({monthlyExpenses.length} Bln)</span>
           </div>
           <div className="metric-value tabular">
             {formatIDR(
@@ -145,7 +166,7 @@ export function StatsTab({
             )}
           </div>
           <div className="metric-note">
-            Rata-rata per bulan dari {monthlyExpenses.length} bulan terpantau
+            Semua kategori dalam {monthlyExpenses.length} bulan terpantau
           </div>
         </div>
       </div>

@@ -118,9 +118,22 @@ export interface FuelEfficiencySegment {
   isExactSegment: boolean;
 }
 
+export interface MonthlyFuelBreakdown {
+  monthKey: string; // YYYY-MM
+  label: string; // e.g. "Okt 26"
+  totalCost: number;
+  totalLiters: number;
+  fillCount: number;
+  totalKm: number;
+}
+
 export interface FuelSummaryStats {
   avgKmPerLiter: number | null;
   avgCostPerKm: number | null;
+  avgMonthlyFuelCost: number | null;
+  avgMonthlyFuelLiters: number | null;
+  activeFuelMonths: number;
+  monthlyBreakdown: MonthlyFuelBreakdown[];
   totalLiters: number;
   totalFuelCost: number;
   trackedDistanceKm: number;

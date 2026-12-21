@@ -5,6 +5,7 @@ import {
   FuelLog,
   FuelSummaryStats,
   MonthlyExpensePoint,
+  MonthlyFuelBreakdown,
   MotoCareData,
   ServiceScheduleItem,
   ServiceStatusInfo,
@@ -136,6 +137,57 @@ export function computeServiceStatus(
   };
 }
 
+function buildMonthlyFuelSummary(
+  logs: FuelLog[],
+  segmentsByLogId: Record<string, FuelEfficiencySegment>,
+  totalFuelCost: number,
+  totalLiters: number
+): Pick<
+  FuelSummaryStats,
+  | 'avgMonthlyFuelCost'
+  | 'avgMonthlyFuelLiters'
+  | 'activeFuelMonths'
+  | 'monthlyBreakdown'
+> {
+  const byMonth: Record<string, MonthlyFuelBreakdown> = {};
+
+  for (const log of logs) {
+    const monthKey = getMonthKey(log.date);
+    if (!monthKey || monthKey.length < 7) continue;
+    if (!byMonth[monthKey]) {
+      byMonth[monthKey] = {
+        monthKey,
+        label: formatMonthShortID(monthKey),
+        totalCost: 0,
+        totalLiters: 0,
+        fillCount: 0,
+        totalKm: 0,
+      };
+    }
+    byMonth[monthKey].totalCost += log.totalCost;
+    byMonth[monthKey].totalLiters += log.liters;
+    byMonth[monthKey].fillCount += 1;
+    const segKm = segmentsByLogId[log.id]?.deltaKm ?? log.tripKm ?? 0;
+    if (segKm > 0) {
+      byMonth[monthKey].totalKm += segKm;
+    }
+  }
+
+  const monthlyBreakdown = Object.values(byMonth).sort((a, b) =>
+    a.monthKey.localeCompare(b.monthKey)
+  );
+  const activeFuelMonths = monthlyBreakdown.length;
+
+  return {
+    avgMonthlyFuelCost:
+      activeFuelMonths > 0 ? totalFuelCost / activeFuelMonths : null,
+    avgMonthlyFuelLiters:
+      activeFuelMonths > 0 ? totalLiters / activeFuelMonths : null,
+    activeFuelMonths,
+    monthlyBreakdown,
+  };
+}
+
 export function computeFuelStats(fuelLogs: FuelLog[]): FuelSummaryStats {
   const sortedAsc = [...fuelLogs].sort((a, b) => {
     const byDate = a.date.localeCompare(b.date);
@@ -145,7 +197,6 @@ export function computeFuelStats(fuelLogs: FuelLog[]): FuelSummaryStats {
 
   const totalLiters = sortedAsc.reduce((sum, l) => sum + l.liters, 0);
   const totalFuelCost = sortedAsc.reduce((sum, l) => sum + l.totalCost, 0);
-
   const segmentsByLogId: Record<string, FuelEfficiencySegment> = {};
 
   // Exact full-tank-to-full-tank segment calculation
@@ -222,20 +273,18 @@ export function computeFuelStats(fuelLogs: FuelLog[]): FuelSummaryStats {
     }
   }
 
-  if (exactTotalKm > 0 && exactTotalLiters > 0) {
-    return {
-      avgKmPerLiter: exactTotalKm / exactTotalLiters,
-      avgCostPerKm: exactTotalCost / exactTotalKm,
-      totalLiters,
-      totalFuelCost,
-      trackedDistanceKm: exactTotalKm,
-      isEstimated: false,
-      segmentsByLogId,
-    };
-  }
+  let avgKmPerLiter: number | null = null;
+  let avgCostPerKm: number | null = null;
+  let trackedDistanceKm = 0;
+  let isEstimated = true;
 
-  // Fallback estimate if < 2 full-tank entries exist
-  if (sortedAsc.length >= 2) {
+  if (exactTotalKm > 0 && exactTotalLiters > 0) {
+    avgKmPerLiter = exactTotalKm / exactTotalLiters;
+    avgCostPerKm = exactTotalCost / exactTotalKm;
+    trackedDistanceKm = exactTotalKm;
+    isEstimated = false;
+  } else if (sortedAsc.length >= 2) {
+    // Fallback estimate if < 2 full-tank entries exist
     const first = sortedAsc[0];
     const last = sortedAsc[sortedAsc.length - 1];
     const odoSpanKm =
@@ -275,37 +324,31 @@ export function computeFuelStats(fuelLogs: FuelLog[]): FuelSummaryStats {
     }
 
     if (odoSpanKm > 0 && litersAfterFirst > 0) {
-      return {
-        avgKmPerLiter: odoSpanKm / litersAfterFirst,
-        avgCostPerKm: costAfterFirst / odoSpanKm,
-        totalLiters,
-        totalFuelCost,
-        trackedDistanceKm: odoSpanKm,
-        isEstimated: true,
-        segmentsByLogId,
-      };
-    }
-
-    if (fallbackTripKm > 0 && fallbackTripLiters > 0) {
-      return {
-        avgKmPerLiter: fallbackTripKm / fallbackTripLiters,
-        avgCostPerKm: fallbackTripCost / fallbackTripKm,
-        totalLiters,
-        totalFuelCost,
-        trackedDistanceKm: fallbackTripKm,
-        isEstimated: true,
-        segmentsByLogId,
-      };
+      avgKmPerLiter = odoSpanKm / litersAfterFirst;
+      avgCostPerKm = costAfterFirst / odoSpanKm;
+      trackedDistanceKm = odoSpanKm;
+    } else if (fallbackTripKm > 0 && fallbackTripLiters > 0) {
+      avgKmPerLiter = fallbackTripKm / fallbackTripLiters;
+      avgCostPerKm = fallbackTripCost / fallbackTripKm;
+      trackedDistanceKm = fallbackTripKm;
     }
   }
 
+  const monthlySummary = buildMonthlyFuelSummary(
+    sortedAsc,
+    segmentsByLogId,
+    totalFuelCost,
+    totalLiters
+  );
+
   return {
-    avgKmPerLiter: null,
-    avgCostPerKm: null,
+    avgKmPerLiter,
+    avgCostPerKm,
+    ...monthlySummary,
     totalLiters,
     totalFuelCost,
-    trackedDistanceKm: 0,
-    isEstimated: true,
+    trackedDistanceKm,
+    isEstimated,
     segmentsByLogId,
   };
 }

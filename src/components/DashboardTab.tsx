@@ -279,7 +279,11 @@ export function DashboardTab({
             </span>
           </div>
           <div className="metric-value tabular">{formatIDR(thisMonthExpense)}</div>
-          <div className="metric-note">BBM, servis, ban &amp; pajak</div>
+          <div className="metric-note tabular">
+            {fuelStats.avgMonthlyFuelCost !== null
+              ? `Rata-rata BBM: ${formatIDR(fuelStats.avgMonthlyFuelCost)} / bln`
+              : 'BBM, servis, ban & pajak'}
+          </div>
         </div>
       </div>
 

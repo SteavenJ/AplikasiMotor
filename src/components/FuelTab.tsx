@@ -1,8 +1,14 @@
 import { useState } from 'react';
-import { Calculator, Droplets, Fuel, Plus, Trash2 } from 'lucide-react';
+import { Calculator, Calendar, Droplets, Fuel, Plus, Trash2 } from 'lucide-react';
 import { FUEL_PRESETS, formatISODateLocal } from '../defaultData';
 import { FuelLog, FuelSummaryStats } from '../types';
-import { formatDateID, formatIDR, formatNumber } from '../utils';
+import {
+  formatDateID,
+  formatIDR,
+  formatMonthShortID,
+  formatNumber,
+  getMonthKey,
+} from '../utils';
 
 interface FuelTabProps {
   currentOdo: number;
@@ -99,6 +105,18 @@ export function FuelTab({
       ? Math.round(fuelStats.avgKmPerLiter * tankCapacityLiters)
       : null;
 
+  const currentMonthKey = getMonthKey(formatISODateLocal(new Date()));
+  const currentMonthEntry = fuelStats.monthlyBreakdown.find(
+    (m) => m.monthKey === currentMonthKey
+  );
+  const maxMonthlyCost = Math.max(
+    1,
+    ...fuelStats.monthlyBreakdown.map((m) => m.totalCost)
+  );
+  const monthlyDesc = [...fuelStats.monthlyBreakdown].sort((a, b) =>
+    b.monthKey.localeCompare(a.monthKey)
+  );
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
       <div className="section-header">
@@ -184,6 +202,149 @@ export function FuelTab({
             Total {formatNumber(fuelStats.totalLiters, 1)} liter ({fuelLogs.length}x isi)
           </div>
         </div>
+      </div>
+
+      {/* Monthly Fuel Expense Average & Breakdown */}
+      <div className="card">
+        <div className="section-header" style={{ marginBottom: '14px' }}>
+          <div>
+            <h2 className="section-title">
+              <Calendar size={18} style={{ color: 'var(--accent-blue)' }} />
+              Rata-Rata Biaya Bensin per Bulan
+            </h2>
+            <p className="section-subtitle">
+              Dihitung dari bulan yang memiliki catatan pengisian BBM
+            </p>
+          </div>
+          <span className="badge neutral">
+            {fuelStats.activeFuelMonths} bulan tercatat
+          </span>
+        </div>
+
+        {fuelStats.activeFuelMonths === 0 ? (
+          <p style={{ color: 'var(--text-secondary)', margin: 0, fontSize: '0.9rem' }}>
+            Belum ada catatan pengisian BBM untuk menghitung rata-rata pengeluaran bulanan.
+          </p>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div className="grid-3">
+              <div
+                style={{
+                  background: 'var(--bg-card-elevated)',
+                  padding: '12px 14px',
+                  borderRadius: '12px',
+                  border: '1px solid var(--border)',
+                }}
+              >
+                <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                  Rata-Rata Biaya / Bulan
+                </div>
+                <div
+                  className="tabular"
+                  style={{
+                    fontSize: '1.3rem',
+                    fontWeight: 800,
+                    color: 'var(--accent-blue)',
+                    marginTop: '3px',
+                  }}
+                >
+                  {fuelStats.avgMonthlyFuelCost !== null
+                    ? formatIDR(fuelStats.avgMonthlyFuelCost)
+                    : '-'}
+                </div>
+                <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                  Dari {fuelStats.activeFuelMonths} bulan pengisian
+                </div>
+              </div>
+
+              <div
+                style={{
+                  background: 'var(--bg-card-elevated)',
+                  padding: '12px 14px',
+                  borderRadius: '12px',
+                  border: '1px solid var(--border)',
+                }}
+              >
+                <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                  Rata-Rata Liter / Bulan
+                </div>
+                <div
+                  className="tabular"
+                  style={{ fontSize: '1.3rem', fontWeight: 800, marginTop: '3px' }}
+                >
+                  {fuelStats.avgMonthlyFuelLiters !== null
+                    ? `${formatNumber(fuelStats.avgMonthlyFuelLiters, 2)} L`
+                    : '-'}
+                </div>
+                <div className="tabular" style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                  Rata-rata {formatNumber(fuelLogs.length / fuelStats.activeFuelMonths, 1)}x isi / bln
+                </div>
+              </div>
+
+              <div
+                style={{
+                  background: 'var(--bg-card-elevated)',
+                  padding: '12px 14px',
+                  borderRadius: '12px',
+                  border: '1px solid var(--border)',
+                }}
+              >
+                <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                  Pengeluaran Bulan Ini ({formatMonthShortID(currentMonthKey)})
+                </div>
+                <div
+                  className="tabular"
+                  style={{ fontSize: '1.3rem', fontWeight: 800, marginTop: '3px' }}
+                >
+                  {formatIDR(currentMonthEntry?.totalCost ?? 0)}
+                </div>
+                <div className="tabular" style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                  {currentMonthEntry
+                    ? `${formatNumber(currentMonthEntry.totalLiters, 2)} L (${currentMonthEntry.fillCount}x isi)`
+                    : 'Belum ada pengisian bulan ini'}
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {monthlyDesc.map((m) => {
+                const widthPct = Math.round((m.totalCost / maxMonthlyCost) * 100);
+                return (
+                  <div
+                    key={m.monthKey}
+                    style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}
+                  >
+                    <div
+                      className="tabular"
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        gap: '10px',
+                        fontSize: '0.86rem',
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <span>
+                        <strong>{m.label}</strong>{' '}
+                        <span style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>
+                          • {m.fillCount}x isi • {formatNumber(m.totalLiters, 2)} L
+                          {m.totalKm > 0 ? ` • ${formatNumber(m.totalKm, 1)} km` : ''}
+                        </span>
+                      </span>
+                      <strong>{formatIDR(m.totalCost)}</strong>
+                    </div>
+                    <div className="progress-track">
+                      <div
+                        className="progress-fill blue"
+                        style={{ width: `${Math.max(4, widthPct)}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Add Fuel Log Form */}

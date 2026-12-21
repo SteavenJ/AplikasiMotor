@@ -566,6 +566,7 @@ export default function App() {
           {activeTab === 'statistik' && (
             <StatsTab
               data={data}
+              fuelStats={fuelStats}
               monthlyExpenses={monthlyExpenses}
               onExportJSON={handleExportJSON}
               onImportJSON={handleImportJSON}
