@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { formatISODateLocal, getRecommendedPsiByType } from '../defaultData';
 import { MotorProfile, MotorType, ServiceScheduleItem } from '../types';
 import { formatIDR, formatNumber } from '../utils';
+import { CurrencyInput } from './CurrencyInput';
 
 interface QuickOdoModalProps {
   currentOdo: number;
@@ -43,6 +44,7 @@ export function QuickOdoModal({
             className="input tabular"
             type="number"
             min={0}
+            step="any"
             value={odo}
             onChange={(e) => setOdo(e.target.value)}
             autoFocus
@@ -180,7 +182,7 @@ export function EditProfileModal({
               className="input"
               type="number"
               min={0}
-              step={0.1}
+              step="any"
               value={form.currentOdo}
               onChange={(e) =>
                 setForm({ ...form, currentOdo: Math.max(0, Number(e.target.value) || 0) })
@@ -193,7 +195,7 @@ export function EditProfileModal({
               className="input"
               type="number"
               min={0}
-              step={0.1}
+              step="any"
               placeholder="4.2"
               value={form.tankCapacityLiters || ''}
               onChange={(e) =>
@@ -466,14 +468,11 @@ export function RecordServiceModal({
             />
           </div>
           <div className="field">
-            <label>Total Biaya Servis (Rp)</label>
-            <input
-              className="input"
-              type="number"
-              min={0}
-              step={1000}
+            <label>Total Biaya Servis</label>
+            <CurrencyInput
               value={totalCost}
-              onChange={(e) => setTotalCost(e.target.value)}
+              onChange={setTotalCost}
+              placeholder="65.000"
               required
             />
           </div>

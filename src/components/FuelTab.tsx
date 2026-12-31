@@ -8,7 +8,10 @@ import {
   formatMonthShortID,
   formatNumber,
   getMonthKey,
+  parseDecimalInput,
+  sanitizeDecimalInput,
 } from '../utils';
+import { CurrencyInput } from './CurrencyInput';
 
 interface FuelTabProps {
   currentOdo: number;
@@ -64,29 +67,40 @@ export function FuelTab({
   }
 
   function handleLitersChange(val: string) {
-    setLiters(val);
-    const l = Number(val) || 0;
+    const cleaned = sanitizeDecimalInput(val);
+    setLiters(cleaned);
+    const l = parseDecimalInput(cleaned);
     const p = Number(pricePerLiter) || 0;
-    if (p > 0 && l >= 0) {
+    if (p > 0 && !Number.isNaN(l) && l >= 0) {
       setTotalCost(String(Math.round(l * p)));
+    } else if (cleaned === '') {
+      setTotalCost('');
     }
   }
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const odoVal = odoKm.trim() !== '' ? Math.max(0, Number(odoKm) || 0) : 0;
-    const tripVal = tripKm.trim() !== '' ? Number(tripKm) : NaN;
+    const parsedOdo = parseDecimalInput(odoKm);
+    const odoVal = !Number.isNaN(parsedOdo) && parsedOdo > 0 ? parsedOdo : 0;
+    const tripVal = parseDecimalInput(tripKm);
     const priceVal = Math.max(1, Number(pricePerLiter) || 10000);
-    const litersVal = Math.max(0.1, Number(liters) || 0);
-    const costVal = Math.max(0, Number(totalCost) || Math.round(litersVal * priceVal));
+    const litersVal = parseDecimalInput(liters);
+    if (Number.isNaN(litersVal) || litersVal <= 0) return;
+    const costVal =
+      totalCost !== ''
+        ? Math.max(0, Number(totalCost) || 0)
+        : Math.round(litersVal * priceVal);
 
     onAddFuelLog({
       date,
       odoKm: Number(odoVal.toFixed(1)),
-      tripKm: !Number.isNaN(tripVal) && tripVal > 0 ? Number(tripVal.toFixed(1)) : undefined,
+      tripKm:
+        !Number.isNaN(tripVal) && tripVal > 0
+          ? Number(tripVal.toFixed(1))
+          : undefined,
       fuelType,
       pricePerLiter: priceVal,
-      liters: Number(litersVal.toFixed(2)),
+      liters: Number(litersVal.toFixed(3)),
       totalCost: costVal,
       isFullTank,
     });
@@ -392,27 +406,25 @@ export function FuelTab({
           <div className="field">
             <label>Jarak Tempuh / Trip (km) — opsional</label>
             <input
-              className="input"
-              type="number"
-              min={0}
-              step={0.1}
+              className="input tabular"
+              type="text"
+              inputMode="decimal"
               placeholder="Contoh: 186.8"
               value={tripKm}
-              onChange={(e) => setTripKm(e.target.value)}
+              onChange={(e) => setTripKm(sanitizeDecimalInput(e.target.value))}
             />
           </div>
           <div className="field">
             <label>Odometer Saat Isi (km) — opsional</label>
             <input
-              className="input"
-              type="number"
-              min={0}
-              step={0.1}
+              className="input tabular"
+              type="text"
+              inputMode="decimal"
               placeholder={
                 currentOdo > 0 ? `Contoh: ${currentOdo}` : 'Contoh: 45992'
               }
               value={odoKm}
-              onChange={(e) => setOdoKm(e.target.value)}
+              onChange={(e) => setOdoKm(sanitizeDecimalInput(e.target.value))}
             />
           </div>
           <div className="field">
@@ -425,36 +437,30 @@ export function FuelTab({
             />
           </div>
           <div className="field">
-            <label>Harga / Liter (Rp)</label>
-            <input
-              className="input"
-              type="number"
-              min={1000}
-              step={50}
+            <label>Harga / Liter</label>
+            <CurrencyInput
               value={pricePerLiter}
-              onChange={(e) => handlePriceChange(e.target.value)}
+              onChange={handlePriceChange}
+              placeholder="10.000"
               required
             />
           </div>
           <div className="field">
-            <label>Total Bayar (Rp) — otomatis hitung liter</label>
-            <input
-              className="input"
-              type="number"
-              min={0}
-              step={500}
+            <label>Total Bayar — otomatis hitung liter</label>
+            <CurrencyInput
               value={totalCost}
-              onChange={(e) => handleCostChange(e.target.value)}
+              onChange={handleCostChange}
+              placeholder="35.000"
               required
             />
           </div>
           <div className="field">
             <label>Jumlah Liter — otomatis hitung rupiah</label>
             <input
-              className="input"
-              type="number"
-              min={0.1}
-              step={0.01}
+              className="input tabular"
+              type="text"
+              inputMode="decimal"
+              placeholder="Contoh: 3.48"
               value={liters}
               onChange={(e) => handleLitersChange(e.target.value)}
               required
@@ -543,7 +549,7 @@ export function FuelTab({
                         </div>
                       </td>
                       <td className="tabular" style={{ whiteSpace: 'nowrap' }}>
-                        {formatNumber(log.liters, 2)} L
+                        {formatNumber(log.liters, 3)} L
                       </td>
                       <td className="tabular" style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
                         {formatIDR(log.totalCost)}

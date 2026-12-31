@@ -3,6 +3,7 @@ import { CheckCircle2, Gauge, Plus, Trash2, Users, User } from 'lucide-react';
 import { formatISODateLocal } from '../defaultData';
 import { GasType, MotorProfile, TireCondition, TireLog } from '../types';
 import { formatDateID, formatIDR, formatNumber } from '../utils';
+import { CurrencyInput } from './CurrencyInput';
 
 interface TireTabProps {
   profile: MotorProfile;
@@ -342,14 +343,11 @@ export function TireTab({
             </select>
           </div>
           <div className="field">
-            <label>Biaya Isi / Tambal (Rp)</label>
-            <input
-              className="input"
-              type="number"
-              min={0}
-              step={1000}
+            <label>Biaya Isi / Tambal</label>
+            <CurrencyInput
               value={cost}
-              onChange={(e) => setCost(e.target.value)}
+              onChange={setCost}
+              placeholder="10.000"
             />
           </div>
           <div className="field">

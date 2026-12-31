@@ -568,6 +568,43 @@ textarea {
   border-color: var(--accent-orange);
 }
 
+.input-currency-wrap {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-input);
+  overflow: hidden;
+  transition: border-color 0.15s ease;
+}
+
+.input-currency-wrap:focus-within {
+  border-color: var(--accent-orange);
+}
+
+.input-currency-prefix {
+  padding: 9px 10px 9px 12px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  background: var(--bg-card-elevated);
+  border-right: 1px solid var(--border);
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.input-currency-field {
+  width: 100%;
+  padding: 9px 12px;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  outline: none;
+  font-variant-numeric: tabular-nums;
+}
+
 .chip-row {
   display: flex;
   flex-wrap: wrap;

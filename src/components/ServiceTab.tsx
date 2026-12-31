@@ -6,6 +6,7 @@ import {
   ServiceStatusInfo,
 } from '../types';
 import { formatDateID, formatIDR, formatNumber } from '../utils';
+import { CurrencyInput } from './CurrencyInput';
 
 interface ServiceTabProps {
   currentOdo: number;
@@ -145,14 +146,11 @@ export function ServiceTab({
               />
             </div>
             <div className="field">
-              <label>Estimasi Biaya (Rp)</label>
-              <input
-                className="input"
-                type="number"
-                min={0}
-                step={5000}
+              <label>Estimasi Biaya</label>
+              <CurrencyInput
                 value={estimatedCost}
-                onChange={(e) => setEstimatedCost(e.target.value)}
+                onChange={setEstimatedCost}
+                placeholder="50.000"
               />
             </div>
           </div>

@@ -25,6 +25,32 @@ export function formatNumber(num: number, maxFractionDigits = 0): string {
   }).format(num);
 }
 
+export function formatThousandsID(digits: string): string {
+  const clean = digits.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+  if (!clean) return '';
+  return clean.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
+export function sanitizeDecimalInput(raw: string): string {
+  let result = '';
+  let hasSep = false;
+  for (const ch of raw) {
+    if (ch >= '0' && ch <= '9') {
+      result += ch;
+    } else if ((ch === '.' || ch === ',') && !hasSep) {
+      result += ch;
+      hasSep = true;
+    }
+  }
+  return result;
+}
+
+export function parseDecimalInput(raw: string): number {
+  const normalized = raw.trim().replace(',', '.');
+  if (!normalized || normalized === '.') return NaN;
+  return Number(normalized);
+}
+
 export function parseLocalISODate(isoDate: string): Date {
   const [y, m, d] = isoDate.split('-').map(Number);
   if (!y || !m || !d) return new Date();

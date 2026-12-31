@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { CalendarClock, CheckCircle2, Edit3, Trash2 } from 'lucide-react';
 import { MotorProfile, TaxPaymentLog, TaxType } from '../types';
 import { formatDateID, formatIDR } from '../utils';
+import { CurrencyInput } from './CurrencyInput';
 
 interface TaxTabProps {
   profile: MotorProfile;
@@ -131,14 +132,11 @@ export function TaxTab({
               />
             </div>
             <div className="field">
-              <label>Estimasi Biaya Pajak Tahunan (Rp)</label>
-              <input
-                className="input"
-                type="number"
-                min={0}
-                step={5000}
+              <label>Estimasi Biaya Pajak Tahunan</label>
+              <CurrencyInput
                 value={annualTaxCost}
-                onChange={(e) => setAnnualTaxCost(e.target.value)}
+                onChange={setAnnualTaxCost}
+                placeholder="275.000"
                 required
               />
             </div>
@@ -153,14 +151,11 @@ export function TaxTab({
               />
             </div>
             <div className="field">
-              <label>Estimasi Biaya STNK 5 Tahunan (Rp)</label>
-              <input
-                className="input"
-                type="number"
-                min={0}
-                step={5000}
+              <label>Estimasi Biaya STNK 5 Tahunan</label>
+              <CurrencyInput
                 value={stnkFiveYearCost}
-                onChange={(e) => setStnkFiveYearCost(e.target.value)}
+                onChange={setStnkFiveYearCost}
+                placeholder="450.000"
                 required
               />
             </div>
@@ -274,14 +269,11 @@ export function TaxTab({
           </p>
           <div className="form-grid">
             <div className="field">
-              <label>Nominal Dibayar (Rp)</label>
-              <input
-                className="input"
-                type="number"
-                min={0}
-                step={1000}
+              <label>Nominal Dibayar</label>
+              <CurrencyInput
                 value={payCost}
-                onChange={(e) => setPayCost(e.target.value)}
+                onChange={setPayCost}
+                placeholder="275.000"
                 required
               />
             </div>
